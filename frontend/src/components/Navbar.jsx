@@ -16,6 +16,7 @@ function Navbar() {
         Monsakun<span>.</span>
       </Link>
       <div className="nav-right">
+        {user && <Link to="/dashboard">Dashboard</Link>}
         {user && <span>Halo, {user.name}</span>}
         {user && (
           <button className="btn btn-outline" onClick={handleLogout}>
@@ -26,5 +27,4 @@ function Navbar() {
     </header>
   );
 }
-
 export default Navbar;
