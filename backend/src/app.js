@@ -2,6 +2,8 @@ const express = require("express");
 const cors = require("cors");
 const pool = require("./config/db");
 const authRoutes = require("./routes/auth.routes");
+const learningRoutes = require("./routes/learning.routes");
+const adminQuestionRoutes = require("./routes/adminQuestion.routes");
 
 const app = express();
 
@@ -34,6 +36,8 @@ app.get("/api/health", async (req, res) => {
 
 // Routes
 app.use("/api/auth", authRoutes);
+app.use("/api", learningRoutes);
+app.use("/api/admin/questions", adminQuestionRoutes);
 
 // Handler route tidak ditemukan (404)
 app.use((req, res) => {
