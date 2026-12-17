@@ -1,26 +1,39 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import Navbar from '../components/Navbar';
 import { levels } from '../data/curriculum';
 
-function PilihLevel() {
-    const { grade } = useParams(); // dibaca dari alamat: /kelas/4/level
-    const daftarLevel = levels[grade] || [];
+const warna = ['yellow', 'orange', 'green'];
 
-    return (
-    <div>
+function PilihLevel() {
+  const { grade } = useParams();
+  const navigate = useNavigate();
+  const daftarLevel = levels[grade] || [];
+
+  return (
+    <>
+      <Navbar />
+      <div className="container">
         <h1>Kelas {grade}: Pilih Level</h1>
         {daftarLevel.length === 0 && <p>Kelas tidak ditemukan.</p>}
-        {daftarLevel.map((lv) => (
-        <div key={lv.number}>
-            <Link to={`/main/${grade}/${lv.number}`}>
-            Level {lv.number}: {lv.title}
-            </Link>
+        <div className="grid">
+          {daftarLevel.map((lv, i) => (
+            <button
+              key={lv.number}
+              className={`tile ${warna[i % 3]}`}
+              onClick={() => navigate(`/main/${grade}/${lv.number}`)}
+            >
+              <div className="emoji">⭐</div>
+              <h2>Level {lv.number}</h2>
+              <p>{lv.title}</p>
+            </button>
+          ))}
         </div>
-        ))}
         <p>
-        <Link to="/kelas">Kembali pilih kelas</Link>
+          <Link to="/kelas">← Kembali pilih kelas</Link>
         </p>
-    </div>
-    );
+      </div>
+    </>
+  );
 }
 
 export default PilihLevel;

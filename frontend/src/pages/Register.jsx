@@ -32,32 +32,27 @@ function Register() {
   }
 
   return (
-    <div>
-      <h1>Daftar Akun Siswa</h1>
-      <form onSubmit={handleSubmit}>
-        <div>
+    <div className="container">
+      <div className="center">
+        <div className="logo" style={{ fontSize: '2.2rem' }}>
+          Monsakun<span>.</span>
+        </div>
+      </div>
+      <form className="auth-card" onSubmit={handleSubmit}>
+        <h2>Daftar Akun Siswa</h2>
+        <div className="field">
           <label>Nama</label>
           <input value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
-        <div>
+        <div className="field">
           <label>Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
-        <div>
+        <div className="field">
           <label>Password (minimal 6 karakter)</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
-        <div>
+        <div className="field">
           <label>Kelas</label>
           <select value={gradeId} onChange={(e) => setGradeId(e.target.value)}>
             <option value="">Pilih nanti</option>
@@ -66,14 +61,14 @@ function Register() {
             <option value="3">Kelas 6</option>
           </select>
         </div>
-        {error && <p style={{ color: 'red' }}>{error}</p>}
-        <button type="submit" disabled={loading}>
+        {error && <p className="error">{error}</p>}
+        <button className="btn" type="submit" disabled={loading} style={{ width: '100%' }}>
           {loading ? 'Memproses...' : 'Daftar'}
         </button>
+        <p className="center">
+          Sudah punya akun? <Link to="/">Masuk</Link>
+        </p>
       </form>
-      <p>
-        Sudah punya akun? <Link to="/">Masuk</Link>
-      </p>
     </div>
   );
 }

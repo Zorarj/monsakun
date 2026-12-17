@@ -1,19 +1,28 @@
-import { mockQuestions } from '../data/mockQuestions';
-
 const BASE_URL = 'http://localhost:5000/api';
-const USE_MOCK_QUESTIONS = true; // soal belum ada API-nya
 
-// Fungsi umum untuk memanggil backend
 async function request(path, options = {}) {
   const token = localStorage.getItem('token');
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-  const json = await res.json();
+
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+  } catch {
+    throw new Error('Tidak bisa terhubung ke server. Pastikan backend sudah berjalan.');
+  }
+
+  let json;
+  try {
+    json = await res.json();
+  } catch {
+    throw new Error('Server tidak mengirim data yang benar. Cek alamat API dan backend.');
+  }
+
   if (!json.success) {
     throw new Error(json.message);
   }
@@ -22,24 +31,17 @@ async function request(path, options = {}) {
 
 // ===== AUTH =====
 export function registerUser(body) {
-  return request('/auth/register', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
+  return request('/auth/register', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function loginUser(body) {
-  return request('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
+  return request('/auth/login', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function getMe() {
   return request('/auth/me');
 }
 
-// Simpan dan hapus sesi login di browser
 export function saveSession({ token, user }) {
   localStorage.setItem('token', token);
   localStorage.setItem('user', JSON.stringify(user));
@@ -55,12 +57,23 @@ export function logout() {
   localStorage.removeItem('user');
 }
 
-// ===== SOAL (sementara data palsu) =====
-export async function getQuestions(grade, level) {
-  if (USE_MOCK_QUESTIONS) {
-    return mockQuestions.filter(
-      (q) => q.grade === Number(grade) && q.level === Number(level)
-    );
-  }
+// ===== SOAL =====
+export function getQuestions(grade, level) {
   return request(`/questions?grade=${grade}&level=${level}`);
+}
+
+export function checkAnswer(questionId, cardSequence, usedHint) {
+  return request(`/questions/${questionId}/check`, {
+    method: 'POST',
+    body: JSON.stringify({ card_sequence: cardSequence, used_hint: usedHint }),
+  });
+}
+
+// ===== PROGRES (dipakai nanti di Dashboard) =====
+export function getProgress() {
+  return request('/progress');
+}
+
+export function getHistory() {
+  return request('/history');
 }
