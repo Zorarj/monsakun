@@ -1,0 +1,79 @@
+const BASE_URL = 'http://localhost:5000/api';
+
+async function request(path, options = {}) {
+  const token = localStorage.getItem('token');
+
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+  } catch {
+    throw new Error('Tidak bisa terhubung ke server. Pastikan backend sudah berjalan.');
+  }
+
+  let json;
+  try {
+    json = await res.json();
+  } catch {
+    throw new Error('Server tidak mengirim data yang benar. Cek alamat API dan backend.');
+  }
+
+  if (!json.success) {
+    throw new Error(json.message);
+  }
+  return json.data;
+}
+
+// ===== AUTH =====
+export function registerUser(body) {
+  return request('/auth/register', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function loginUser(body) {
+  return request('/auth/login', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function getMe() {
+  return request('/auth/me');
+}
+
+export function saveSession({ token, user }) {
+  localStorage.setItem('token', token);
+  localStorage.setItem('user', JSON.stringify(user));
+}
+
+export function getUser() {
+  const raw = localStorage.getItem('user');
+  return raw ? JSON.parse(raw) : null;
+}
+
+export function logout() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+}
+
+// ===== SOAL =====
+export function getQuestions(grade, level) {
+  return request(`/questions?grade=${grade}&level=${level}`);
+}
+
+export function checkAnswer(questionId, cardSequence, usedHint) {
+  return request(`/questions/${questionId}/check`, {
+    method: 'POST',
+    body: JSON.stringify({ card_sequence: cardSequence, used_hint: usedHint }),
+  });
+}
+
+// ===== PROGRES (dipakai nanti di Dashboard) =====
+export function getProgress() {
+  return request('/progress');
+}
+
+export function getHistory() {
+  return request('/history');
+}
