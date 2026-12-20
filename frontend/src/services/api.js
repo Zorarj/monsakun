@@ -77,3 +77,22 @@ export function getProgress() {
 export function getHistory() {
   return request('/history');
 }
+
+// ===== ADMIN =====
+export function adminGetQuestions(grade, level) {
+  const params = new URLSearchParams();
+  if (grade) params.set('grade', grade);
+  if (level) params.set('level', level);
+  return request(`/admin/questions?${params.toString()}`);
+}
+
+export function adminCreateQuestion(body) {
+  return request('/admin/questions', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function adminDeleteQuestion(id) {
+  return request(`/admin/questions/${id}`, { method: 'DELETE' });
+}
