@@ -112,3 +112,10 @@ export function adminCreateQuestion(body) {
 export function adminDeleteQuestion(id) {
   return request(`/admin/questions/${id}`, { method: "DELETE" });
 }
+
+export function adminUpdateQuestion(id, body) {
+  return request(`/admin/questions/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}

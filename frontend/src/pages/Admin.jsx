@@ -5,6 +5,7 @@ import {
   getUser,
   adminGetQuestions,
   adminCreateQuestion,
+  adminUpdateQuestion,
   adminDeleteQuestion,
 } from '../services/api';
 
@@ -14,7 +15,13 @@ const FORM_KOSONG = {
   instruction: '',
   hint: '',
   explanation: '',
+  is_published: true,
 };
+
+const KARTU_KOSONG = [
+  { card_text: '', is_distractor: false },
+  { card_text: '', is_distractor: false },
+];
 
 function Admin() {
   const user = getUser();
@@ -26,12 +33,10 @@ function Admin() {
   const [message, setMessage] = useState('');
 
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null); // null = tambah, angka = ubah
   const [form, setForm] = useState(FORM_KOSONG);
-  const [cards, setCards] = useState([
-    { card_text: '', is_distractor: false },
-    { card_text: '', is_distractor: false },
-  ]);
-  const [combos, setCombos] = useState(['']); // contoh isi: "1,2,3"
+  const [cards, setCards] = useState(KARTU_KOSONG);
+  const [combos, setCombos] = useState(['']);
   const [saving, setSaving] = useState(false);
 
   function loadQuestions() {
@@ -83,6 +88,47 @@ function Admin() {
     setCombos(combos.filter((_, idx) => idx !== i));
   }
 
+  // ----- buka / tutup form -----
+  function openNewForm() {
+    setEditingId(null);
+    setForm({ ...FORM_KOSONG, grade: filterGrade, level: filterLevel });
+    setCards(KARTU_KOSONG);
+    setCombos(['']);
+    setShowForm(true);
+  }
+
+  function startEdit(q) {
+    setError('');
+    setMessage('');
+    setEditingId(q.id);
+    setForm({
+      grade: String(q.grade_number),
+      level: String(q.level_number),
+      instruction: q.instruction,
+      hint: q.hint || '',
+      explanation: q.explanation || '',
+      is_published: q.is_published,
+    });
+    setCards(
+      q.cards.map((c) => ({ card_text: c.card_text, is_distractor: c.is_distractor }))
+    );
+    // ID kartu diterjemahkan menjadi nomor kartu (mulai 1)
+    setCombos(
+      q.answer_combinations.map((combo) =>
+        combo.card_sequence
+          .map((cardId) => q.cards.findIndex((c) => c.id === cardId) + 1)
+          .join(',')
+      )
+    );
+    setShowForm(true);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+
+  function closeForm() {
+    setShowForm(false);
+    setEditingId(null);
+  }
+
   async function handleSave(e) {
     e.preventDefault();
     setError('');
@@ -95,25 +141,27 @@ function Admin() {
         card_indices: c.split(',').map((n) => Number(n.trim()) - 1),
       }));
 
+    const body = {
+      grade: Number(form.grade),
+      level: Number(form.level),
+      instruction: form.instruction,
+      hint: form.hint || null,
+      explanation: form.explanation || null,
+      is_published: form.is_published,
+      cards,
+      correct_combinations,
+    };
+
     setSaving(true);
     try {
-      await adminCreateQuestion({
-        grade: Number(form.grade),
-        level: Number(form.level),
-        instruction: form.instruction,
-        hint: form.hint || null,
-        explanation: form.explanation || null,
-        cards,
-        correct_combinations,
-      });
-      setMessage('Soal berhasil ditambahkan.');
-      setForm({ ...FORM_KOSONG, grade: form.grade, level: form.level });
-      setCards([
-        { card_text: '', is_distractor: false },
-        { card_text: '', is_distractor: false },
-      ]);
-      setCombos(['']);
-      setShowForm(false);
+      if (editingId) {
+        await adminUpdateQuestion(editingId, body);
+        setMessage('Soal berhasil diperbarui.');
+      } else {
+        await adminCreateQuestion(body);
+        setMessage('Soal berhasil ditambahkan.');
+      }
+      closeForm();
       setFilterGrade(form.grade);
       setFilterLevel(form.level);
       loadQuestions();
@@ -159,7 +207,10 @@ function Admin() {
               <option value="2">Level 2</option>
               <option value="3">Level 3</option>
             </select>
-            <button className="btn btn-small" onClick={() => setShowForm(!showForm)}>
+            <button
+              className="btn btn-small"
+              onClick={() => (showForm ? closeForm() : openNewForm())}
+            >
               {showForm ? 'Tutup form' : '+ Tambah soal'}
             </button>
           </div>
@@ -170,17 +221,23 @@ function Admin() {
             <div className="admin-item" key={q.id}>
               <div>
                 <b>#{q.id}</b> {q.instruction}
+                {!q.is_published && <span className="muted"> (disembunyikan)</span>}
               </div>
-              <button className="btn btn-red btn-small" onClick={() => handleDelete(q.id)}>
-                Hapus
-              </button>
+              <div className="row" style={{ marginBottom: 0 }}>
+                <button className="btn btn-outline btn-small" onClick={() => startEdit(q)}>
+                  Ubah
+                </button>
+                <button className="btn btn-red btn-small" onClick={() => handleDelete(q.id)}>
+                  Hapus
+                </button>
+              </div>
             </div>
           ))}
         </div>
 
         {showForm && (
           <form className="panel" onSubmit={handleSave}>
-            <h3>Tambah soal baru</h3>
+            <h3>{editingId ? `Ubah soal #${editingId}` : 'Tambah soal baru'}</h3>
 
             <div className="row">
               <select value={form.grade} onChange={(e) => setField('grade', e.target.value)}>
@@ -215,6 +272,17 @@ function Admin() {
                 value={form.explanation}
                 onChange={(e) => setField('explanation', e.target.value)}
               />
+            </div>
+            <div className="field">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={form.is_published}
+                  onChange={(e) => setField('is_published', e.target.checked)}
+                  style={{ width: 'auto' }}
+                />{' '}
+                Tampilkan soal ke siswa
+              </label>
             </div>
 
             <h3>Kartu kalimat</h3>
@@ -273,7 +341,10 @@ function Admin() {
 
             <div className="actions">
               <button className="btn" type="submit" disabled={saving}>
-                {saving ? 'Menyimpan...' : 'Simpan soal'}
+                {saving ? 'Menyimpan...' : editingId ? 'Simpan perubahan' : 'Simpan soal'}
+              </button>
+              <button type="button" className="btn btn-outline" onClick={closeForm}>
+                Batal
               </button>
             </div>
           </form>
