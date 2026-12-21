@@ -49,7 +49,7 @@ function Landing() {
             Susun kartu kalimat menjadi soal cerita matematika yang tepat,
             dan lihat langsung hasilnya.
           </p>
-          
+
         </div>
 
         <div className="hero-side hero-right">
